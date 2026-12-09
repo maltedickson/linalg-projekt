@@ -30,7 +30,7 @@ def search_station(stations: dict[int, Station]) -> int:
     return next(station for station in stations.values() if station.name == start_station).id
 
 def transfer_trains():
-    number_of_transfers = int(input('Hur många byten vill du göra? '))
+    number_of_transfers = int(input('Hur många byten vill du göra? ')) + 1
     return number_of_transfers
 
 def number_of_suggestions():
@@ -100,7 +100,7 @@ def main():
     )
 
     num = number_of_suggestions()
-
+    
     possible_destinations_stations = possible_destinations_stations[:num]
 
     count = 0
