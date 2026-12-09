@@ -52,7 +52,7 @@ def station_distance(station1: Station, station2: Station) -> float:
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
     return R * c
 
-def sort_destinations(destinations: list[Station], filter: str) -> list[Station]:
+def sort_destinations(destinations: list[Station], filter: str, start_station: Station) -> list[Station]:
     if filter == "population":
         return sorted(destinations, key=lambda station: station.population, reverse=True)
     elif filter == "distance":
@@ -70,7 +70,6 @@ def main():
     for i, id in enumerate(stations_list):
         id_to_index[id] = i
 
-
     matrix = np.zeros((len(stations), len(stations)), dtype=int)
 
     for i, station_id in enumerate(stations_list):
@@ -78,25 +77,37 @@ def main():
             if other_id in routes[f"{station_id}"] or station_id in routes[f"{other_id}"]:
                 matrix[i, j] = 1
 
-    
-    # print(np.linalg.matrix_power(matrix, 2))
-
     start_station_id = search_station(stations)
 
     v = np.zeros(len(stations), dtype=int)
     v[id_to_index[start_station_id]] = 1
 
-    # print("v:", v)
-
     amount_of_transfers = transfer_trains()
     possible_destinations = np.linalg.matrix_power(matrix, amount_of_transfers) @ v
 
-    count = 0
+    filter_type = filter_destinations()
+
+    possible_destinations_stations = []
     for i, col in enumerate(possible_destinations):
         if col != 0:
-            print(stations[stations_list[i]].name)
-            count += 1
-    print("Totalt antal stationer: ", len(stations))
+            possible_destinations_stations.append(stations[stations_list[i]])
+    
+
+    possible_destinations_stations = sort_destinations(
+        possible_destinations_stations,
+        filter_type,
+        stations[start_station_id]
+    )
+
+    num = number_of_suggestions()
+
+    possible_destinations_stations = possible_destinations_stations[:num]
+
+    count = 0
+    for i, s in enumerate(possible_destinations_stations):
+        print(s.name)
+        count += 1
+    
     print("Antal destinationer: ", count)
 
 
