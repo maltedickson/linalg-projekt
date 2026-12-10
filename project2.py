@@ -1,5 +1,6 @@
 import json
 from dataclasses import dataclass
+import sys
 
 import numpy as np
 import math
@@ -110,8 +111,12 @@ def main():
     for i, s in enumerate(possible_destinations_stations):
         print(s.name)
         count += 1
+    if count > 0:
+        print("Antal destinationer: ", count)
+    else:
+        print("Det finns tyvärr inte möjliga destinationer. ")
+        sys.exit()
     
-    print("Antal destinationer: ", count)
 
     visited = set()
     chosen_destination = input('Till vilken destination vill du ha ett reseförslag? ')
