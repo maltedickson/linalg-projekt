@@ -30,7 +30,7 @@ def search_station(stations: dict[int, Station]) -> int:
     return next(station for station in stations.values() if station.name == start_station).id
 
 def transfer_trains():
-    number_of_transfers = int(input('Hur många byten vill du göra? ')) + 1
+    number_of_transfers = int(input('Hur många byten vill du göra? '))
     return number_of_transfers
 
 def number_of_suggestions():
@@ -117,11 +117,9 @@ def main():
     chosen_destination = input('Till vilken destination vill du ha ett reseförslag? ')
     chosen_destination = [station for station in stations.values() if station.name == chosen_destination][0]
     
-
-    #station_1: Station, end_station: Station, routes: dict[int, list[int]], steps: int, matrix, num, id_to_index, visited: list
-
+    
     def find_route(current_station: Station, k: int) -> list[int]:
-        if current_station.id == chosen_destination.id:
+        if current_station.id == chosen_destination.id and k == 0:
             return []
         population = 0
         best_station: Station = None
