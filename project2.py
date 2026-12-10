@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import math
-import station
+import station as station_module
 from station import Station
 from country_codes import country_codes
 
@@ -38,7 +38,7 @@ def number_of_suggestions():
     return number_of_suggestions
 
 def filter_destinations():
-    filter = int(input('Vad vill du filtrera dina resultat efter? Ange 1 för population och 2 för fågelavstånd: '))
+    filter = int(input('Vad vill du filtrera dina resultat efter? Ange 1 för befolkning och 2 för fågelavstånd: '))
     if filter == 1:
         return "population"
     elif filter == 2:
@@ -57,10 +57,11 @@ def sort_destinations(destinations: list[Station], filter: str, start_station: S
         return sorted(destinations, key=lambda station: station.population, reverse=True)
     elif filter == "distance":
         return sorted(destinations, key=lambda station: station_distance(station, start_station), reverse=True)
-        
+
+
 
 def main():
-    stations = station.read_stations_from_file()
+    stations = station_module.read_stations_from_file()
     routes = read_routes_from_file()
 
     stations_list = [id for id in stations.keys()]
@@ -76,14 +77,14 @@ def main():
         for j, other_id in enumerate(stations_list):
             if other_id in routes[f"{station_id}"] or station_id in routes[f"{other_id}"]:
                 matrix[i, j] = 1
-
+   
     start_station_id = search_station(stations)
 
     v = np.zeros(len(stations), dtype=int)
     v[id_to_index[start_station_id]] = 1
 
     amount_of_transfers = transfer_trains()
-    possible_destinations = np.linalg.matrix_power(matrix, amount_of_transfers) @ v
+    possible_destinations = np.linalg.matrix_power(matrix, amount_of_transfers+1) @ v
 
     filter_type = filter_destinations()
 
@@ -102,7 +103,9 @@ def main():
     num = number_of_suggestions()
     
     possible_destinations_stations = possible_destinations_stations[:num]
-
+    
+    print("Möjliga destinationer: ")
+    
     count = 0
     for i, s in enumerate(possible_destinations_stations):
         print(s.name)
@@ -110,7 +113,59 @@ def main():
     
     print("Antal destinationer: ", count)
 
+    visited = set()
+    chosen_destination = input('Till vilken destination vill du ha ett reseförslag? ')
+    chosen_destination = [station for station in stations.values() if station.name == chosen_destination][0]
+    
 
+    #station_1: Station, end_station: Station, routes: dict[int, list[int]], steps: int, matrix, num, id_to_index, visited: list
+
+    def find_route(current_station: Station, k: int) -> list[int]:
+        if current_station.id == chosen_destination.id:
+            return []
+        population = 0
+        best_station: Station = None
+        e_current_station = np.zeros(len(matrix), dtype = int)
+        e_current_station[id_to_index[current_station.id]] = 1
+
+        print("Hittar rutt från", current_station.name, "till", chosen_destination.name, "med exakt", k-1, "byten")
+
+        for neighbor_index, element_value in enumerate(matrix @ e_current_station):
+            #print(current_station.name, neighbor_index, element_value)
+            if element_value == 0:
+                continue
+            neighbor_id = stations_list[neighbor_index]
+            neighbor = stations[neighbor_id]
+            e_neighbor = np.zeros(len(matrix), dtype = int)
+            e_neighbor[neighbor_index] = 1
+            if (np.linalg.matrix_power(matrix, k-1) @ e_neighbor)[id_to_index[chosen_destination.id]] != 0 and neighbor.population > population and neighbor_id not in visited:
+                population = neighbor.population
+                best_station = neighbor
+
+        if best_station is None:
+            for neighbor_index, element_value in enumerate(matrix @ e_current_station):
+                #print(current_station.name, neighbor_index, element_value)
+                if element_value == 0:
+                    continue
+                neighbor_id = stations_list[neighbor_index]
+                neighbor = stations[neighbor_id]
+                e_neighbor = np.zeros(len(matrix), dtype = int)
+                e_neighbor[neighbor_index] = 1
+                if (np.linalg.matrix_power(matrix, k-1) @ e_neighbor)[id_to_index[chosen_destination.id]] != 0 and neighbor.population > population:
+                    population = neighbor.population
+                    best_station = neighbor
+    
+        visited.add(best_station.id)
+        current_station = best_station
+
+        chosen_route = [best_station]
+        chosen_route.extend(find_route(best_station, k-1))
+        return chosen_route
+        
+    
+    chosen_route: list[Station] = find_route(stations[start_station_id], amount_of_transfers + 1)
+    for station in chosen_route:
+        print(station.name)
 
 if __name__ == "__main__":
     main()
